@@ -4572,6 +4572,7 @@
     { "from": "ageha",   "to": "naru",  "type": "シュッツエンゲル",    "spoiler": false },
     { "from": "ageha",   "to": "tohka",  "type": "",    "spoiler": false },
     { "from": "ageha",   "to": "renka",  "type": "仲が良い",    "spoiler": false },
+    { "from": "ageha",   "to": "matsuri",  "type": "微妙",    "spoiler": false },
 
     { "from": "hifumi_horiguchi",   "to": "kuon",  "type": "同レギオン",    "spoiler": false },
     { "from": "hifumi_horiguchi",   "to": "sunao_ikeda",  "type": "同レギオン",    "spoiler": false },
