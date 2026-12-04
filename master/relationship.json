@@ -3664,6 +3664,7 @@
     { "from": "tazusa",   "to": "yujia", "type": "同レギオン",          "spoiler": false },
     { "from": "tazusa",   "to": "inori", "type": "仲が良い",          "spoiler": false },
     { "from": "tazusa",   "to": "tatsuki", "type": "同じ研究所に居た噂",          "spoiler": false },
+    { "from": "shiera_takamatsu",   "to": "tazusa", "type": "保護者のように振る舞っている", "arrows": "to",          "spoiler": false },
 
     { "from": "tazusa",   "to": "yuri", "type": "同レギオン",          "spoiler": true },
     { "from": "tazusa",   "to": "yahiro", "type": "同レギオン",          "spoiler": true },
