@@ -4267,6 +4267,7 @@
     { "from": "meika",   "to": "hitomi",  "type": "同レギオン",    "spoiler": false },
     { "from": "meika",   "to": "kanatsuki",  "type": "同レギオン",    "spoiler": false },
     { "from": "meika",   "to": "shinobu",  "type": "元シュッツエンゲル",    "spoiler": false },
+    { "from": "meika",   "to": "matsuri",  "type": "険悪",    "spoiler": false },
 
     { "from": "ayako",   "to": "hitomi",  "type": "ルームメイト",    "spoiler": false },
     { "from": "ayako",   "to": "kanatsuki",  "type": "同レギオン",    "spoiler": false },
