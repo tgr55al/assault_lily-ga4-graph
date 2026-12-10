@@ -3851,7 +3851,7 @@
     { "from": "midori",   "to": "shiori",  "type": "狙っている", "arrows": "to",    "spoiler": false },
     { "from": "shiori",   "to": "nayuru",  "type": "同レギオン",    "spoiler": false },
     { "from": "shiori",   "to": "mika",  "type": "同レギオン",    "spoiler": false },
-    { "from": "shiori",   "to": "watsuki",  "type": "ルームメイト",    "spoiler": false },
+    { "from": "shiori",   "to": "watsuki",  "type": "ルームメイト（幼馴染）",    "spoiler": false },
     { "from": "shiori",   "to": "nagi",  "type": "同レギオン",    "spoiler": false },
     { "from": "shiori",   "to": "diana",  "type": "同レギオン",    "spoiler": false },
     { "from": "shiori",   "to": "mitsune",  "type": "そうさく倶楽部",    "spoiler": false },
