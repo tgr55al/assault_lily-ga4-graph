@@ -5426,7 +5426,7 @@
     { "from": "tsugumi",   "to": "susu",  "type": "同レギオン",    "spoiler": true },
 
     { "from": "karen",   "to": "towa",  "type": "同レギオン",    "spoiler": true },
-    { "from": "karen",   "to": "susu",  "type": "同レギオン",    "spoiler": true },
+    { "from": "susu",   "to": "karen",  "type": "圧倒的に弱いアル！", "arrows": "to",    "spoiler": true },
 
     { "from": "yuko",   "to": "nagisa_tachibana",  "type": "同レギオン",    "spoiler": true },
     { "from": "yuko",   "to": "moe",  "type": "友人",    "spoiler": false },
