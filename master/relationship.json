@@ -6132,6 +6132,7 @@
     { "from": "rizumu_akane",   "to": "otome",  "type": "親友",    "spoiler": false },
     { "from": "rizumu_akane",   "to": "kako",  "type": "親友",    "spoiler": false },
     { "from": "otome",   "to": "kako",  "type": "親友",    "spoiler": false },
+    { "from": "otome",   "to": "meguru",  "type": "シュベスター",    "spoiler": false },
 
     { "from": "mashiro_shima",   "to": "kotoko_kagurazaka",  "type": "良きライバル",    "spoiler": false },
 
