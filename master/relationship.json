@@ -3822,6 +3822,9 @@
     { "from": "misora",   "to": "noa",  "type": "シュッツエンゲル",    "spoiler": true },
     { "from": "misora",   "to": "kukuri",  "type": "仲が良い",    "spoiler": false },
     { "from": "misora",   "to": "fumi",  "type": "リリィオタク仲間",    "spoiler": false },
+    { "from": "misora",   "to": "shizu",  "type": "高く評価", "arrows": "to",    "spoiler": false },
+    { "from": "misora",   "to": "riri",  "type": "いい子だと思っている", "arrows": "to",    "spoiler": false },
+    { "from": "rindo",   "to": "misora",  "type": "評価", "arrows": "to",    "spoiler": false },
 
     { "from": "tatsuki",   "to": "wakana",  "type": "同レギオン",    "spoiler": false },
     { "from": "tatsuki",   "to": "kisara",  "type": "同レギオン",    "spoiler": false },
