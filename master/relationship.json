@@ -3876,6 +3876,8 @@
     { "from": "shiori",   "to": "sachie",  "type": "師弟関係",    "spoiler": false },
     { "from": "hiromu",   "to": "shiori",  "type": "復帰を手助けした", "arrows": "to",    "spoiler": false },
     { "from": "kaho",   "to": "shiori",  "type": "シュッツエンゲルの契りを申し出た", "arrows": "to",    "spoiler": false },
+    { "from": "hisui",   "to": "shiori",  "type": "汐里の作品を評価", "arrows": "to",    "spoiler": false },
+    { "from": "shiori",   "to": "hisui",  "type": "姫翠の作品のファン", "arrows": "to",    "spoiler": false },
 
     { "from": "hijiri",   "to": "nodoka",  "type": "ルームメイト",    "spoiler": false },
     { "from": "botan",   "to": "hijiri",  "type": "自称ライバル", "arrows": "to",    "spoiler": false },
