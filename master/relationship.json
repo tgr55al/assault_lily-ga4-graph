@@ -3824,7 +3824,6 @@
     { "from": "misora",   "to": "fumi",  "type": "リリィオタク仲間",    "spoiler": false },
     { "from": "misora",   "to": "shizu",  "type": "高く評価", "arrows": "to",    "spoiler": false },
     { "from": "misora",   "to": "riri",  "type": "いい子だと思っている", "arrows": "to",    "spoiler": false },
-    { "from": "rindo",   "to": "misora",  "type": "評価", "arrows": "to",    "spoiler": false },
 
     { "from": "tatsuki",   "to": "wakana",  "type": "同レギオン",    "spoiler": false },
     { "from": "tatsuki",   "to": "kisara",  "type": "同レギオン",    "spoiler": false },
@@ -5905,6 +5904,11 @@
     { "from": "tsubaki",   "to": "rindo",  "type": "仲が良くない",    "spoiler": false },
 
     { "from": "fuka",   "to": "rindo",  "type": "入魂の仲",    "spoiler": false },
+
+    { "from": "rindo",   "to": "misora",  "type": "高く評価", "arrows": "to",    "spoiler": false },
+    { "from": "rindo",   "to": "rito",  "type": "高く評価", "arrows": "to",    "spoiler": false },
+    { "from": "rindo",   "to": "marei",  "type": "高く評価", "arrows": "to",    "spoiler": false },
+    { "from": "rindo",   "to": "moyu",  "type": "高く評価", "arrows": "to",    "spoiler": false },
 
     { "from": "rota",   "to": "miriam",  "type": "親子",    "spoiler": false },
     { "from": "rota",   "to": "shiera_takamatsu",  "type": "信頼",    "spoiler": false },
