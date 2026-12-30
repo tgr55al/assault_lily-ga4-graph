@@ -22,11 +22,12 @@ jobs:
           cp geojson/*.geojson public/ 2>/dev/null || true
           cp ga4Data/*.csv public/ 2>/dev/null || true
           cp ga4Data/pageviews_by_page.json public/ 2>/dev/null || true
-          cp master/japan_map.csv public/ 2>/dev/null || true
           cp master/country_map.csv public/ 2>/dev/null || true
-          cp master/terms.json public/ 2>/dev/null || true
+          cp master/japan_map.csv public/ 2>/dev/null || true
+          cp master/page_master.json public/ 2>/dev/null || true
           cp master/relationship.json public/ 2>/dev/null || true
           cp master/release_timeline.json public/ 2>/dev/null || true
+          cp master/terms.json public/ 2>/dev/null || true
 
       - name: GitHub Pagesにデプロイ
         uses: peaceiris/actions-gh-pages@v4

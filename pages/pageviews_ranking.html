@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ページ閲覧数ランキング | アサルトリリィwiki</title>
+  <style>
+    :root {
+      --ink: #17243a;
+      --muted: #65738a;
+      --line: #e2e8f0;
+      --paper: #ffffff;
+      --wash: #f4f7fb;
+      --blue: #315fe8;
+      --blue-dark: #2449ba;
+      --green: #13795b;
+      --red: #b42318;
+      --shadow: 0 16px 44px rgba(27, 45, 82, .09);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 90% 0%, rgba(70,111,245,.10), transparent 34rem), var(--wash);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+      line-height: 1.55;
+    }
+    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 56px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 8px; color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.18; letter-spacing: -.035em; }
+    .intro { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+    .badge { flex: 0 0 auto; padding: 8px 12px; border: 1px solid #dce5ff; border-radius: 999px; color: #3654ad; background: rgba(255,255,255,.75); font-size: 12px; font-weight: 700; }
+    .card { border: 1px solid rgba(215,224,238,.9); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+    .loader { display: grid; grid-template-columns: 1fr auto; gap: 14px 22px; align-items: center; padding: 19px 22px; margin-bottom: 20px; }
+    .loader h2 { margin: 0 0 4px; font-size: 15px; }
+    .loader p { margin: 0; color: var(--muted); font-size: 13px; }
+    .button { min-height: 40px; padding: 0 15px; border: 1px solid var(--line); border-radius: 10px; color: #30405b; background: #fff; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; transition: .18s ease; }
+    .button:hover { border-color: #c5d2e7; background: #f9fbff; transform: translateY(-1px); }
+    .button:disabled { cursor: wait; opacity: .6; }
+    .status { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 20px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .status::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #a7b2c3; content: ""; }
+    .status.success { color: var(--green); }
+    .status.success::before { background: #24a276; }
+    .status.error { color: var(--red); }
+    .status.error::before { background: #d04438; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 19px 20px; margin-bottom: 17px; }
+    .field { display: grid; gap: 6px; }
+    .field label, .field-label { color: #65738a; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #f6f8fc; }
+    .segmented button { min-height: 34px; padding: 0 16px; border: 0; border-radius: 8px; color: #66748a; background: transparent; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+    .segmented button[aria-pressed="true"] { color: #2449ba; background: #fff; box-shadow: 0 1px 5px rgba(21,38,73,.13); }
+    .segmented button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
+    select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; outline: none; }
+    select:focus { border-color: #91a9fb; box-shadow: 0 0 0 3px rgba(49,95,232,.11); }
+    .period-field { min-width: 180px; }
+    .toolbar-spacer { flex: 1; }
+    .top-note { align-self: center; color: var(--muted); font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 17px; }
+    .stat { padding: 17px 19px; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .stat-value { margin-top: 5px; font-size: clamp(21px, 3vw, 28px); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .stat-detail { margin-top: 2px; color: #8a96a9; font-size: 11px; overflow-wrap: anywhere; }
+    .ranking { overflow: hidden; }
+    .ranking-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 21px; border-bottom: 1px solid var(--line); }
+    .ranking-head h2 { margin: 0; font-size: 16px; }
+    .result-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { color: #66748a; background: #f8faff; font-size: 11px; letter-spacing: .045em; }
+    th, td { padding: 11px 18px; border-bottom: 1px solid #edf0f5; text-align: left; }
+    th:first-child, td:first-child { width: 78px; text-align: center; }
+    th:last-child, td:last-child { width: 180px; text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #f8faff; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .rank { color: #68758a; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .rank.top { color: var(--blue); }
+    .page-link { color: #263c68; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+    .page-link:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+    .page-name { color: #34425a; font-weight: 650; overflow-wrap: anywhere; }
+    .views { font-weight: 750; }
+    .views small { margin-left: 3px; color: #8793a5; font-size: 10px; font-weight: 500; }
+    .empty { display: none; padding: 46px 20px; color: var(--muted); text-align: center; font-size: 13px; }
+    @media (max-width: 720px) {
+      .shell { width: min(100% - 22px, 1160px); padding-top: 27px; }
+      .hero { align-items: flex-start; flex-direction: column; gap: 13px; }
+      .loader { grid-template-columns: 1fr auto; gap: 12px; padding: 16px; }
+      .toolbar { gap: 12px; padding: 16px; }
+      .toolbar-spacer { display: none; }
+      .stats { gap: 8px; }
+      .stat { padding: 13px 12px; }
+      .stat-label, .stat-detail { font-size: 10px; }
+      .ranking-head { padding: 15px; }
+      th, td { padding: 10px 12px; }
+      th:last-child, td:last-child { width: 110px; }
+    }
+    @media (max-width: 480px) {
+      .loader { grid-template-columns: 1fr; }
+      .loader .button { justify-self: start; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat:last-child { grid-column: 1 / -1; }
+      .badge { font-size: 11px; }
+      .segmented button { padding: 0 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Assault Lily Wiki · GA4</p>
+        <h1>ページ閲覧数ランキング</h1>
+        <p class="intro">ページごとの閲覧数を月別・年別に集計し、上位100ページを表示します。</p>
+      </div>
+      <div class="badge">GitHub Pages</div>
+    </header>
+
+    <section class="card loader" aria-label="データ読み込み状況">
+      <div>
+        <h2>閲覧データ</h2>
+        <p>pageviews_by_page.json と page_master.json をこのページと同じディレクトリから読み込みます。</p>
+      </div>
+      <button class="button" id="reloadButton" type="button">データを再読み込み</button>
+      <div class="status" id="status" role="status" aria-live="polite">JSONを読み込んでいます…</div>
+    </section>
+
+    <section class="card toolbar" aria-label="ランキング設定">
+      <div class="field">
+        <span class="field-label">集計単位</span>
+        <div class="segmented" role="group" aria-label="集計単位">
+          <button type="button" data-mode="month" aria-pressed="true" disabled>月別</button>
+          <button type="button" data-mode="year" aria-pressed="false" disabled>年別</button>
+        </div>
+      </div>
+      <div class="field period-field">
+        <label for="periodSelect">対象期間</label>
+        <select id="periodSelect" disabled><option>読み込み中…</option></select>
+      </div>
+      <div class="toolbar-spacer"></div>
+      <div class="top-note">ランキング上限：100ページ</div>
+    </section>
+
+    <section class="stats" aria-label="期間の概要">
+      <article class="card stat">
+        <div class="stat-label">期間内の総閲覧数</div>
+        <div class="stat-value" id="totalViews">—</div>
+        <div class="stat-detail">集計対象ページの合計</div>
+      </article>
+      <article class="card stat">
+        <div class="stat-label">閲覧があったページ数</div>
+        <div class="stat-value" id="pageCount">—</div>
+        <div class="stat-detail">対象期間にデータがあるページ</div>
+      </article>
+      <article class="card stat">
+        <div class="stat-label">1位のページ</div>
+        <div class="stat-value" id="topViews">—</div>
+        <div class="stat-detail" id="topPage">閲覧数</div>
+      </article>
+    </section>
+
+    <section class="card ranking" aria-labelledby="rankingTitle">
+      <div class="ranking-head">
+        <h2 id="rankingTitle">月別ランキング</h2>
+        <div class="result-count" id="resultCount">データを読み込んでいます</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">順位</th><th scope="col">ページ名</th><th scope="col">閲覧数</th></tr></thead>
+          <tbody id="rankingBody"></tbody>
+        </table>
+        <div class="empty" id="emptyState">この期間に表示できるページがありません。</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PAGEVIEWS_URL = "./pageviews_by_page.json";
+      const PAGE_MASTER_URL = "./page_master.json";
+      const EXCLUDED_PATHS = new Set([
+        "/assault_lily-ga4-graph/relationship.html",
+        "/assault_lily/list",
+        "/assault_lily",
+        "/assault_lily/pages/1.html"
+      ]);
+      const numberFormat = new Intl.NumberFormat("ja-JP");
+      const periodSelect = document.getElementById("periodSelect");
+      const reloadButton = document.getElementById("reloadButton");
+      const statusElement = document.getElementById("status");
+      const rankingBody = document.getElementById("rankingBody");
+      const emptyState = document.getElementById("emptyState");
+      const resultCount = document.getElementById("resultCount");
+      const rankingTitle = document.getElementById("rankingTitle");
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+      const totalViewsElement = document.getElementById("totalViews");
+      const pageCountElement = document.getElementById("pageCount");
+      const topViewsElement = document.getElementById("topViews");
+      const topPageElement = document.getElementById("topPage");
+
+      let mode = "month";
+      let periodTotals = { month: new Map(), year: new Map() };
+      let pageNames = new Map();
+
+      function normalizePath(value) {
+        if (typeof value !== "string" || !value) return "";
+        let path = value;
+        if (/^https?:\/\//i.test(path)) {
+          try { path = new URL(path).pathname; } catch (_) { return ""; }
+        }
+        path = path.split("?")[0].split("#")[0];
+        if (path.length > 1) path = path.replace(/\/+$/, "");
+        return path || "/";
+      }
+
+      function setStatus(message, type = "") {
+        statusElement.textContent = message;
+        statusElement.className = "status" + (type ? " " + type : "");
+      }
+
+      function addToPeriod(periodMap, period, path, views) {
+        if (!periodMap.has(period)) periodMap.set(period, new Map());
+        const pages = periodMap.get(period);
+        pages.set(path, (pages.get(path) || 0) + views);
+      }
+
+      function buildPageNames(master) {
+        const byPath = new Map();
+        const byId = new Map();
+        const pathFields = ["path", "pagePath", "page_path", "pageUrl", "page_url", "pathname", "url", "uri"];
+        const titleFields = ["title", "pageTitle", "page_title", "pageName", "page_name", "name", "label", "displayName"];
+        const idFields = ["id", "pageId", "page_id", "pageid"];
+
+        function stringField(object, fields) {
+          for (const field of fields) {
+            if (typeof object[field] === "string" && object[field].trim()) return object[field].trim();
+          }
+          return "";
+        }
+        function titleFrom(value) {
+          if (typeof value === "string") return value.trim();
+          if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+          return stringField(value, titleFields);
+        }
+        function saveId(id, title) {
+          if (id !== undefined && id !== null && title) byId.set(String(id), title);
+        }
+        function visit(node) {
+          if (Array.isArray(node)) {
+            node.forEach(visit);
+            return;
+          }
+          if (!node || typeof node !== "object") return;
+
+          const title = titleFrom(node);
+          const path = stringField(node, pathFields);
+          if (path && title) {
+            const normalized = normalizePath(path);
+            if (normalized) byPath.set(normalized, title);
+          }
+          if (title) {
+            for (const field of idFields) {
+              if (node[field] !== undefined && node[field] !== null) saveId(node[field], title);
+            }
+            if (path) {
+              const idMatch = normalizePath(path).match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+              if (idMatch) saveId(idMatch[1], title);
+            }
+          }
+
+          for (const [key, value] of Object.entries(node)) {
+            const normalizedKey = normalizePath(key);
+            if (normalizedKey.startsWith("/")) {
+              const mappedTitle = titleFrom(value);
+              if (mappedTitle) {
+                byPath.set(normalizedKey, mappedTitle);
+                const idMatch = normalizedKey.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+                if (idMatch) saveId(idMatch[1], mappedTitle);
+              }
+            } else if (/^\d+$/.test(key)) {
+              const mappedTitle = titleFrom(value);
+              if (mappedTitle) saveId(key, mappedTitle);
+            }
+            if (value && typeof value === "object") visit(value);
+          }
+        }
+
+        visit(master);
+        return { byPath, byId };
+      }
+
+      function titleForPath(path) {
+        const normalized = normalizePath(path);
+        if (pageNames.byPath.has(normalized)) return pageNames.byPath.get(normalized);
+        const idMatch = normalized.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+        if (idMatch && pageNames.byId.has(idMatch[1])) return pageNames.byId.get(idMatch[1]);
+        return "";
+      }
+
+      function parsePageviews(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("pageviews_by_page.json の形式が正しくありません。");
+        }
+        const totals = { month: new Map(), year: new Map() };
+        let validEntries = 0;
+        let skippedPages = 0;
+        for (const [rawPath, dailyData] of Object.entries(data)) {
+          const path = normalizePath(rawPath);
+          if (!path || EXCLUDED_PATHS.has(path)) {
+            skippedPages++;
+            continue;
+          }
+          if (!dailyData || typeof dailyData !== "object" || Array.isArray(dailyData)) continue;
+          for (const [date, views] of Object.entries(dailyData)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || typeof views !== "number" || !Number.isFinite(views) || views < 0) continue;
+            addToPeriod(totals.month, date.slice(0, 7), path, views);
+            addToPeriod(totals.year, date.slice(0, 4), path, views);
+            validEntries++;
+          }
+        }
+        if (!validEntries) throw new Error("集計可能な日付別閲覧数がありません。");
+        return { totals, skippedPages };
+      }
+
+      function populatePeriods(selectLatest) {
+        const periods = Array.from(periodTotals[mode].keys()).sort().reverse();
+        periodSelect.replaceChildren();
+        periods.forEach(period => {
+          const option = document.createElement("option");
+          option.value = period;
+          option.textContent = mode === "month" ? period.replace("-", "/") : period;
+          periodSelect.append(option);
+        });
+        periodSelect.disabled = periods.length === 0;
+        if (periods.length && (selectLatest || !periods.includes(periodSelect.value))) periodSelect.value = periods[0];
+        render();
+      }
+
+      function render() {
+        const period = periodSelect.value;
+        const pages = periodTotals[mode].get(period);
+        const periodLabel = period ? (mode === "month" ? period.replace("-", "/") : period) : "";
+        rankingTitle.textContent = `${mode === "month" ? "月別" : "年別"}ランキング${periodLabel ? " · " + periodLabel : ""}`;
+        rankingBody.replaceChildren();
+
+        if (!pages) {
+          totalViewsElement.textContent = "—";
+          pageCountElement.textContent = "—";
+          topViewsElement.textContent = "—";
+          topPageElement.textContent = "閲覧数";
+          resultCount.textContent = "データを読み込んでいます";
+          emptyState.style.display = "block";
+          return;
+        }
+
+        const rows = Array.from(pages, ([path, views]) => ({ path, views, title: titleForPath(path) || path }))
+          .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path, "ja"));
+        const topRows = rows.slice(0, 100);
+        totalViewsElement.textContent = numberFormat.format(rows.reduce((sum, row) => sum + row.views, 0));
+        pageCountElement.textContent = numberFormat.format(rows.length);
+        topViewsElement.textContent = topRows.length ? numberFormat.format(topRows[0].views) : "0";
+        topPageElement.textContent = topRows.length ? topRows[0].title : "閲覧数";
+        resultCount.textContent = `${numberFormat.format(topRows.length)}件を表示`;
+        emptyState.style.display = topRows.length ? "none" : "block";
+
+        const fragment = document.createDocumentFragment();
+        topRows.forEach((row, index) => {
+          const tr = document.createElement("tr");
+          const rankCell = document.createElement("td");
+          const rank = document.createElement("span");
+          rank.className = "rank" + (index < 3 ? " top" : "");
+          rank.textContent = String(index + 1).padStart(2, "0");
+          rankCell.append(rank);
+
+          const pageCell = document.createElement("td");
+          if (row.path === "/assault_lily" || row.path.startsWith("/assault_lily/")) {
+            const link = document.createElement("a");
+            link.className = "page-link";
+            link.href = "https://w.atwiki.jp" + row.path;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = row.title;
+            link.title = row.path;
+            pageCell.append(link);
+          } else {
+            const name = document.createElement("span");
+            name.className = "page-name";
+            name.textContent = row.title;
+            name.title = row.path;
+            pageCell.append(name);
+          }
+
+          const viewsCell = document.createElement("td");
+          viewsCell.className = "views";
+          viewsCell.textContent = numberFormat.format(row.views);
+          const unit = document.createElement("small");
+          unit.textContent = "回";
+          viewsCell.append(unit);
+          tr.append(rankCell, pageCell, viewsCell);
+          fragment.append(tr);
+        });
+        rankingBody.append(fragment);
+      }
+
+      async function loadData() {
+        reloadButton.disabled = true;
+        setStatus("pageviews_by_page.json と page_master.json を読み込んでいます…");
+        try {
+          const [viewsResponse, masterResponse] = await Promise.all([
+            fetch(PAGEVIEWS_URL + "?" + Date.now(), { cache: "no-store" }),
+            fetch(PAGE_MASTER_URL + "?" + Date.now(), { cache: "no-store" })
+          ]);
+          if (!viewsResponse.ok) throw new Error(`pageviews_by_page.json の読み込みに失敗しました (HTTP ${viewsResponse.status})`);
+          if (!masterResponse.ok) throw new Error(`page_master.json の読み込みに失敗しました (HTTP ${masterResponse.status})`);
+          const [viewsData, masterData] = await Promise.all([viewsResponse.json(), masterResponse.json()]);
+          const parsed = parsePageviews(viewsData);
+          pageNames = buildPageNames(masterData);
+          periodTotals = parsed.totals;
+          modeButtons.forEach(button => { button.disabled = false; });
+          populatePeriods(true);
+
+          const uniquePaths = new Set(Object.keys(viewsData).map(normalizePath).filter(path => path && !EXCLUDED_PATHS.has(path)));
+          let matchedNames = 0;
+          uniquePaths.forEach(path => { if (titleForPath(path)) matchedNames++; });
+          const unmatched = uniquePaths.size - matchedNames;
+          const titleStatus = unmatched
+            ? ` · ページ名対応 ${numberFormat.format(matchedNames)}/${numberFormat.format(uniquePaths.size)}件（未対応はパス表示）`
+            : ` · ${numberFormat.format(matchedNames)}ページ名を取得`;
+          setStatus(`読み込み完了 · ${numberFormat.format(parsed.skippedPages)}ページを集計対象外` + titleStatus, unmatched ? "" : "success");
+        } catch (error) {
+          setStatus(`データを読み込めませんでした: ${error.message} · 2つのJSONをHTMLと同じディレクトリに置き、Webサーバー経由で開いてください。`, "error");
+        } finally {
+          reloadButton.disabled = false;
+        }
+      }
+
+      modeButtons.forEach(button => {
+        button.addEventListener("click", () => {
+          if (button.disabled) return;
+          mode = button.dataset.mode;
+          modeButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+          populatePeriods(true);
+        });
+      });
+      periodSelect.addEventListener("change", render);
+      reloadButton.addEventListener("click", loadData);
+      loadData();
+    })();
+  </script>
+</body>
+</html>
