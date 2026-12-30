@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>ページ別閲覧者数ランキング</title>
+  <title>閲覧者数ランキング</title>
   <style>
     :root {
       --ink: #17243a;
@@ -26,16 +26,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
       line-height: 1.55;
     }
-    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 42px 0 56px; }
-    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
-    h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.18; letter-spacing: -.035em; }
+    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 56px; }
     .card { border: 1px solid rgba(215,224,238,.9); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
-    .status { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 15px; padding: 0 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-    .status::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #a7b2c3; content: ""; }
-    .status.success { color: var(--green); }
-    .status.success::before { background: #24a276; }
-    .status.error { color: var(--red); }
-    .status.error::before { background: #d04438; }
     .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 19px 20px; margin-bottom: 17px; }
     .field { display: grid; gap: 6px; }
     .field label, .field-label { color: #65738a; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
@@ -46,6 +38,7 @@
     select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; outline: none; }
     select:focus { border-color: #91a9fb; box-shadow: 0 0 0 3px rgba(49,95,232,.11); }
     .period-field { min-width: 180px; }
+    .limit-field { min-width: 140px; }
     .stats { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 17px; }
     .stat { padding: 17px 19px; }
     .stat.single { max-width: 360px; }
@@ -73,8 +66,7 @@
     .views small { margin-left: 3px; color: #8793a5; font-size: 10px; font-weight: 500; }
     .empty { display: none; padding: 46px 20px; color: var(--muted); text-align: center; font-size: 13px; }
     @media (max-width: 720px) {
-      .shell { width: min(100% - 22px, 1160px); padding-top: 27px; }
-      .hero { align-items: flex-start; flex-direction: column; gap: 13px; }
+      .shell { width: min(100% - 22px, 1160px); padding-top: 20px; }
       .toolbar { gap: 12px; padding: 16px; }
       .stats { gap: 8px; }
       .stat { padding: 13px 12px; }
@@ -90,14 +82,6 @@
 </head>
 <body>
   <main class="shell">
-    <header class="hero">
-      <div>
-        <h1>ページ別閲覧者数ランキング</h1>
-      </div>
-    </header>
-
-    <div class="status" id="status" role="status" aria-live="polite">JSONを読み込んでいます…</div>
-
     <section class="card toolbar" aria-label="ランキング設定">
       <div class="field">
         <span class="field-label">集計単位</span>
@@ -110,11 +94,22 @@
         <label for="periodSelect">対象期間</label>
         <select id="periodSelect" disabled><option>読み込み中…</option></select>
       </div>
+      <div class="field limit-field">
+        <label for="limitSelect">表示する順位</label>
+        <select id="limitSelect" disabled>
+          <option value="5">5位まで</option>
+          <option value="10">10位まで</option>
+          <option value="30">30位まで</option>
+          <option value="50">50位まで</option>
+          <option value="80">80位まで</option>
+          <option value="100" selected>100位まで</option>
+        </select>
+      </div>
     </section>
 
     <section class="stats" aria-label="期間の概要">
       <article class="card stat single">
-        <div class="stat-label">期間内の延べ閲覧者数</div>
+        <div class="stat-label">合計閲覧者数</div>
         <div class="stat-value" id="totalVisitors">—</div>
         <div class="stat-detail">ページ別・日別の閲覧者数を合算（重複を含む）</div>
       </article>
@@ -123,11 +118,11 @@
     <section class="card ranking" aria-labelledby="rankingTitle">
       <div class="ranking-head">
         <h2 id="rankingTitle">月別閲覧者数ランキング</h2>
-        <div class="result-count" id="resultCount">データを読み込んでいます</div>
+        <div class="result-count" id="resultCount"></div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th scope="col">順位</th><th scope="col">ページ名</th><th scope="col">延べ閲覧者数</th></tr></thead>
+          <thead><tr><th scope="col">順位</th><th scope="col">ページ名</th><th scope="col">合計閲覧者数</th></tr></thead>
           <tbody id="rankingBody"></tbody>
         </table>
         <div class="empty" id="emptyState">この期間に表示できるページがありません。</div>
@@ -149,7 +144,7 @@
       ]);
       const numberFormat = new Intl.NumberFormat("ja-JP");
       const periodSelect = document.getElementById("periodSelect");
-      const statusElement = document.getElementById("status");
+      const limitSelect = document.getElementById("limitSelect");
       const rankingBody = document.getElementById("rankingBody");
       const emptyState = document.getElementById("emptyState");
       const resultCount = document.getElementById("resultCount");
@@ -158,6 +153,7 @@
       const totalVisitorsElement = document.getElementById("totalVisitors");
 
       let mode = "month";
+      let rankLimit = 100;
       let periodTotals = { month: new Map(), year: new Map() };
       let pageNames = new Map();
 
@@ -170,11 +166,6 @@
         path = path.split("?")[0].split("#")[0];
         if (path.length > 1) path = path.replace(/\/+$/, "");
         return path || "/";
-      }
-
-      function setStatus(message, type = "") {
-        statusElement.textContent = message;
-        statusElement.className = "status" + (type ? " " + type : "");
       }
 
       function addToPeriod(periodMap, period, path, visitors) {
@@ -304,16 +295,16 @@
 
         if (!pages) {
           totalVisitorsElement.textContent = "—";
-          resultCount.textContent = "データを読み込んでいます";
+          resultCount.textContent = "";
           emptyState.style.display = "block";
           return;
         }
 
         const rows = Array.from(pages, ([path, visitors]) => ({ path, visitors, title: titleForPath(path) || path }))
           .sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path, "ja"));
-        const topRows = rows.slice(0, 100);
+        const topRows = rows.slice(0, rankLimit);
         totalVisitorsElement.textContent = numberFormat.format(rows.reduce((sum, row) => sum + row.visitors, 0));
-        resultCount.textContent = `${numberFormat.format(topRows.length)}件を表示`;
+        resultCount.textContent = topRows.length ? `1位～${numberFormat.format(topRows.length)}位を表示` : "0件を表示";
         emptyState.style.display = topRows.length ? "none" : "block";
 
         const fragment = document.createDocumentFragment();
@@ -322,7 +313,7 @@
           const rankCell = document.createElement("td");
           const rank = document.createElement("span");
           rank.className = "rank" + (index < 3 ? " top" : "");
-          rank.textContent = String(index + 1).padStart(2, "0");
+          rank.textContent = `${index + 1}位`;
           rankCell.append(rank);
 
           const pageCell = document.createElement("td");
@@ -356,7 +347,6 @@
       }
 
       async function loadData() {
-        setStatus("データを読み込んでいます…");
         try {
           const [viewsResponse, masterResponse] = await Promise.all([
             fetch(PAGEVIEWS_URL + "?" + Date.now(), { cache: "no-store" }),
@@ -369,18 +359,16 @@
           pageNames = buildPageNames(masterData);
           periodTotals = parsed.totals;
           modeButtons.forEach(button => { button.disabled = false; });
+          limitSelect.disabled = false;
           populatePeriods(true);
 
           const uniquePaths = new Set(Object.keys(viewsData).map(normalizePath).filter(path => path && !EXCLUDED_PATHS.has(path)));
           let matchedNames = 0;
           uniquePaths.forEach(path => { if (titleForPath(path)) matchedNames++; });
           const unmatched = uniquePaths.size - matchedNames;
-          const titleStatus = unmatched
-            ? ` · ページ名対応 ${numberFormat.format(matchedNames)}/${numberFormat.format(uniquePaths.size)}件（未対応はパス表示）`
-            : ` · ${numberFormat.format(matchedNames)}ページ名を取得`;
-          setStatus(`読み込み完了 · ${numberFormat.format(parsed.skippedPages)}ページを集計対象外` + titleStatus, unmatched ? "" : "success");
+          console.info("ページデータの読み込み完了", { excludedPages: parsed.skippedPages, matchedNames, totalPages: uniquePaths.size, unmatchedNames: unmatched });
         } catch (error) {
-          setStatus(`データを読み込めませんでした: ${error.message} · 2つのJSONをHTMLと同じディレクトリに置き、Webサーバー経由で開いてください。`, "error");
+          console.error("ランキングデータを読み込めませんでした。", error);
         }
       }
 
@@ -393,6 +381,10 @@
         });
       });
       periodSelect.addEventListener("change", render);
+      limitSelect.addEventListener("change", () => {
+        rankLimit = Number(limitSelect.value) || 100;
+        render();
+      });
       loadData();
     })();
   </script>
