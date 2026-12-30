@@ -70,11 +70,12 @@ jobs:
           cp geojson/*.geojson public/
           cp ga4Data/*.csv public/
           cp ga4Data/pageviews_by_page.json public/
-          cp master/japan_map.csv public/
           cp master/country_map.csv public/
-          cp master/terms.json public/
+          cp master/japan_map.csv public/
+          cp master/page_master.json public/ 2>/dev/null || true
           cp master/relationship.json public/
           cp master/release_timeline.json public/
+          cp master/terms.json public/
 
       - name: GitHub Pagesにデプロイ
         uses: peaceiris/actions-gh-pages@v4
