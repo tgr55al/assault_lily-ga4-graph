@@ -28,7 +28,9 @@
     }
     .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 56px; }
     .card { border: 1px solid rgba(215,224,238,.9); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; padding: 19px 20px; margin-bottom: 17px; }
+    .ranking-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 20px; padding: 18px 21px; border-bottom: 1px solid var(--line); }
+    .ranking-title-group { display: grid; align-content: center; gap: 4px; flex: 1 1 190px; }
+    .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
     .field { display: grid; gap: 6px; }
     .field label, .field-label { color: #65738a; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
     .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #f6f8fc; }
@@ -37,16 +39,9 @@
     .segmented button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
     select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; outline: none; }
     select:focus { border-color: #91a9fb; box-shadow: 0 0 0 3px rgba(49,95,232,.11); }
-    .period-field { min-width: 180px; }
+    .period-field { min-width: 150px; }
     .limit-field { min-width: 140px; }
-    .stats { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 17px; }
-    .stat { padding: 17px 19px; }
-    .stat.single { max-width: 360px; }
-    .stat-label { color: var(--muted); font-size: 12px; font-weight: 700; }
-    .stat-value { margin-top: 5px; font-size: clamp(21px, 3vw, 28px); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-    .stat-detail { margin-top: 2px; color: #8a96a9; font-size: 11px; overflow-wrap: anywhere; }
     .ranking { overflow: hidden; }
-    .ranking-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 21px; border-bottom: 1px solid var(--line); }
     .ranking-head h2 { margin: 0; font-size: 16px; }
     .result-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
     .table-wrap { overflow-x: auto; }
@@ -67,11 +62,8 @@
     .empty { display: none; padding: 46px 20px; color: var(--muted); text-align: center; font-size: 13px; }
     @media (max-width: 720px) {
       .shell { width: min(100% - 22px, 1160px); padding-top: 20px; }
-      .toolbar { gap: 12px; padding: 16px; }
-      .stats { gap: 8px; }
-      .stat { padding: 13px 12px; }
-      .stat-label, .stat-detail { font-size: 10px; }
-      .ranking-head { padding: 15px; }
+      .ranking-head { align-items: flex-start; flex-direction: column; padding: 15px; }
+      .ranking-controls { width: 100%; }
       th, td { padding: 10px 12px; }
       th:last-child, td:last-child { width: 110px; }
     }
@@ -82,43 +74,36 @@
 </head>
 <body>
   <main class="shell">
-    <section class="card toolbar" aria-label="ランキング設定">
-      <div class="field">
-        <span class="field-label">集計単位</span>
-        <div class="segmented" role="group" aria-label="集計単位">
-          <button type="button" data-mode="month" aria-pressed="true" disabled>月別</button>
-          <button type="button" data-mode="year" aria-pressed="false" disabled>年別</button>
-        </div>
-      </div>
-      <div class="field period-field">
-        <label for="periodSelect">対象期間</label>
-        <select id="periodSelect" disabled><option>読み込み中…</option></select>
-      </div>
-      <div class="field limit-field">
-        <label for="limitSelect">表示する順位</label>
-        <select id="limitSelect" disabled>
-          <option value="5">5位まで</option>
-          <option value="10">10位まで</option>
-          <option value="30">30位まで</option>
-          <option value="50">50位まで</option>
-          <option value="80">80位まで</option>
-          <option value="100" selected>100位まで</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="stats" aria-label="期間の概要">
-      <article class="card stat single">
-        <div class="stat-label">合計閲覧者数</div>
-        <div class="stat-value" id="totalVisitors">—</div>
-        <div class="stat-detail">ページ別・日別の閲覧者数を合算（重複を含む）</div>
-      </article>
-    </section>
-
     <section class="card ranking" aria-labelledby="rankingTitle">
       <div class="ranking-head">
-        <h2 id="rankingTitle">月別閲覧者数ランキング</h2>
-        <div class="result-count" id="resultCount"></div>
+        <div class="ranking-title-group">
+          <h2 id="rankingTitle">月別閲覧者数ランキング</h2>
+          <div class="result-count" id="resultCount"></div>
+        </div>
+        <div class="ranking-controls" aria-label="ランキング設定">
+          <div class="field">
+            <span class="field-label">集計単位</span>
+            <div class="segmented" role="group" aria-label="集計単位">
+              <button type="button" data-mode="month" aria-pressed="true" disabled>月別</button>
+              <button type="button" data-mode="year" aria-pressed="false" disabled>年別</button>
+            </div>
+          </div>
+          <div class="field period-field">
+            <label for="periodSelect">対象期間</label>
+            <select id="periodSelect" disabled><option>読み込み中…</option></select>
+          </div>
+          <div class="field limit-field">
+            <label for="limitSelect">表示する順位</label>
+            <select id="limitSelect" disabled>
+              <option value="5">5位まで</option>
+              <option value="10">10位まで</option>
+              <option value="30">30位まで</option>
+              <option value="50">50位まで</option>
+              <option value="80">80位まで</option>
+              <option value="100" selected>100位まで</option>
+            </select>
+          </div>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -150,7 +135,6 @@
       const resultCount = document.getElementById("resultCount");
       const rankingTitle = document.getElementById("rankingTitle");
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
-      const totalVisitorsElement = document.getElementById("totalVisitors");
 
       let mode = "month";
       let rankLimit = 100;
@@ -294,7 +278,6 @@
         rankingBody.replaceChildren();
 
         if (!pages) {
-          totalVisitorsElement.textContent = "—";
           resultCount.textContent = "";
           emptyState.style.display = "block";
           return;
@@ -303,7 +286,6 @@
         const rows = Array.from(pages, ([path, visitors]) => ({ path, visitors, title: titleForPath(path) || path }))
           .sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path, "ja"));
         const topRows = rows.slice(0, rankLimit);
-        totalVisitorsElement.textContent = numberFormat.format(rows.reduce((sum, row) => sum + row.visitors, 0));
         resultCount.textContent = topRows.length ? `1位～${numberFormat.format(topRows.length)}位を表示` : "0件を表示";
         emptyState.style.display = topRows.length ? "none" : "block";
 
