@@ -101,7 +101,7 @@
             </select>
           </div>
           <label class="character-filter" for="characterOnly">
-            <input id="characterOnly" type="checkbox" disabled>
+            <input id="characterOnly" type="checkbox" checked disabled>
             <span>キャラクターのみ</span>
           </label>
         </div>
@@ -350,7 +350,7 @@
           periodTotals = parsed.totals;
           modeButtons.forEach(button => { button.disabled = false; });
           limitSelect.disabled = false;
-          characterOnly.disabled = true;
+          characterOnly.disabled = false;
           populatePeriods(true);
 
           const uniquePaths = new Set(Object.keys(viewsData).map(normalizePath).filter(path => path && !EXCLUDED_PATHS.has(path)));
