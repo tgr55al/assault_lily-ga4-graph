@@ -1,0 +1,56 @@
+name: atwiki token test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Refresh atwiki token
+        id: refresh
+        env:
+          CLIENT_ID: ${{ secrets.ATWIKI_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.ATWIKI_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.ATWIKI_REFRESH_TOKEN }}
+        run: |
+          response=$(curl -fsS \
+            -u "$CLIENT_ID:$CLIENT_SECRET" \
+            -d "grant_type=refresh_token" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            https://auth.atwiki.jp/oauth2/token)
+
+          echo "$response" | jq -e '.access_token and .refresh_token' > /dev/null
+
+          echo "$response" > token-response.json
+          echo "::add-mask::$(jq -r '.access_token' token-response.json)"
+          echo "::add-mask::$(jq -r '.refresh_token' token-response.json)"
+
+          echo "access_token=$(jq -r '.access_token' token-response.json)" >> "$GITHUB_OUTPUT"
+          echo "refresh_token=$(jq -r '.refresh_token' token-response.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Save rotated refresh token
+        env:
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          NEW_REFRESH_TOKEN: ${{ steps.refresh.outputs.refresh_token }}
+        run: |
+          gh secret set ATWIKI_REFRESH_TOKEN \
+            --body "$NEW_REFRESH_TOKEN" \
+            --repo "$GITHUB_REPOSITORY"
+        shell: bash
+
+      - name: Verify atwiki connection
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          result=$(curl -fsS \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            https://w.atwiki.jp/_api/v1/whoami)
+
+          echo "$result" | jq '{wikiid, subject, client_id}'
+          echo "$result" | jq -e '.wikiid == "946test"' > /dev/null
+          echo "atwiki connection successful"
