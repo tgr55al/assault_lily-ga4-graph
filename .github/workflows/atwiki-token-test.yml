@@ -99,6 +99,24 @@ jobs:
 
           echo "全ページ取得完了: $page_count 件"
 
+      - name: Check authenticated wiki account
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          result=$(curl -fsS \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "User-Agent: AssaultLilyWikiTool/0.1" \
+            "https://w.atwiki.jp/_api/v1/wikis/946test/me")
+
+          echo "$result" | jq '{
+            subject,
+            wikiid,
+            user_id,
+            username,
+            role,
+            scopes
+          }'
+
       - name: Fetch page contents (test 5 pages)
         env:
           ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
