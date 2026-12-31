@@ -1,0 +1,151 @@
+name: atwiki token test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Refresh atwiki token
+        id: refresh
+        env:
+          CLIENT_ID: ${{ secrets.ATWIKI_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.ATWIKI_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.ATWIKI_REFRESH_TOKEN }}
+        run: |
+          response=$(curl -fsS \
+            -u "$CLIENT_ID:$CLIENT_SECRET" \
+            -d "grant_type=refresh_token" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            https://auth.atwiki.jp/oauth2/token)
+
+          echo "$response" | jq -e '.access_token and .refresh_token' > /dev/null
+
+          echo "$response" > token-response.json
+          echo "::add-mask::$(jq -r '.access_token' token-response.json)"
+          echo "::add-mask::$(jq -r '.refresh_token' token-response.json)"
+
+          echo "access_token=$(jq -r '.access_token' token-response.json)" >> "$GITHUB_OUTPUT"
+          echo "refresh_token=$(jq -r '.refresh_token' token-response.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Save rotated refresh token
+        env:
+          GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
+          NEW_REFRESH_TOKEN: ${{ steps.refresh.outputs.refresh_token }}
+        run: |
+          gh secret set ATWIKI_REFRESH_TOKEN \
+            --body "$NEW_REFRESH_TOKEN" \
+            --repo "$GITHUB_REPOSITORY"
+        shell: bash
+
+      - name: Verify atwiki connection
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          result=$(curl -fsS \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            https://w.atwiki.jp/_api/v1/wikis/946test/whoami)
+
+          echo "$result" | jq '{wikiid, subject, client_id}'
+          echo "$result" | jq -e '.wikiid == "946test"' > /dev/null
+          echo "atwiki connection successful"
+
+      - name: Fetch all page list
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          mkdir -p data
+          cursor=""
+          page_count=0
+          first=true
+
+          while true; do
+            url="https://w.atwiki.jp/_api/v1/wikis/946test/pages?limit=100"
+
+            if [ -n "$cursor" ]; then
+              url="${url}&cursor=$(printf '%s' "$cursor" | jq -sRr @uri)"
+            fi
+
+            response=$(curl -fsS \
+              -H "Authorization: Bearer $ACCESS_TOKEN" \
+              -H "User-Agent: AssaultLilyWikiTool/0.1" \
+              "$url")
+
+            items=$(echo "$response" | jq '.items')
+            count=$(echo "$items" | jq 'length')
+
+            if [ "$first" = true ]; then
+              echo "$items" > data/pages.json
+              first=false
+            else
+              jq -s '.[0] + .[1]' data/pages.json <(echo "$items") > data/pages.tmp
+              mv data/pages.tmp data/pages.json
+            fi
+
+            page_count=$((page_count + count))
+            cursor=$(echo "$response" | jq -r '.next_cursor // empty')
+
+            echo "取得済みページ数: $page_count"
+
+            if [ -z "$cursor" ]; then
+              break
+            fi
+          done
+
+          echo "全ページ取得完了: $page_count 件"
+
+      - name: Check authenticated wiki account
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          result=$(curl -fsS \
+            -H "Authorization: Bearer $ACCESS_TOKEN" \
+            -H "User-Agent: AssaultLilyWikiTool/0.1" \
+            "https://w.atwiki.jp/_api/v1/wikis/946test/me")
+
+          echo "$result" | jq '{
+            subject,
+            wikiid,
+            user_id,
+            username,
+            role,
+            scopes
+          }'
+
+      - name: Fetch page contents (test 5 pages)
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          mkdir -p data/page-contents
+          page_count=0
+
+          for pageid in $(jq -r '.[].pageid' data/pages.json); do
+            echo "ページ取得中: $pageid"
+
+            response=$(curl -fsS \
+              -H "Authorization: Bearer $ACCESS_TOKEN" \
+              -H "User-Agent: AssaultLilyWikiTool/0.1" \
+              "https://w.atwiki.jp/_api/v1/wikis/946test/pages/$pageid")
+
+            echo "$response" | jq -e '.pageid and (.source != null)' > /dev/null
+
+            echo "$response" | jq '.' > "data/page-contents/${pageid}.json"
+
+            page_count=$((page_count + 1))
+            sleep 1
+          done
+
+          echo "本文取得完了: $page_count 件"
+
+      - name: Upload page list
+        uses: actions/upload-artifact@v4
+        with:
+          name: atwiki-page-list
+          path: data/
+          if-no-files-found: error
+          retention-days: 7
