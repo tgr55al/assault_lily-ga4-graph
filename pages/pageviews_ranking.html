@@ -62,12 +62,14 @@
     .empty { display: none; padding: 46px 20px; color: var(--muted); text-align: center; font-size: 13px; }
     @media (max-width: 720px) {
       .shell { width: min(100% - 22px, 1160px); padding-top: 20px; }
-      .ranking-head { align-items: flex-start; flex-direction: column; padding: 15px; }
-      .ranking-controls { width: 100%; }
+      .ranking-head { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 12px; }
+      .ranking-title-group { width: 100%; flex: 0 0 auto; gap: 2px; }
+      .ranking-controls { width: 100%; gap: 8px; }
       th, td { padding: 10px 12px; }
       th:last-child, td:last-child { width: 110px; }
     }
     @media (max-width: 480px) {
+      .ranking-head { gap: 6px; padding: 8px 10px; }
       .segmented button { padding: 0 13px; }
     }
   </style>
