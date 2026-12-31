@@ -49,7 +49,7 @@ jobs:
         run: |
           result=$(curl -fsS \
             -H "Authorization: Bearer $ACCESS_TOKEN" \
-            https://w.atwiki.jp/_api/v1/whoami)
+            https://w.atwiki.jp/_api/v1/wikis/946test/whoami)
 
           echo "$result" | jq '{wikiid, subject, client_id}'
           echo "$result" | jq -e '.wikiid == "946test"' > /dev/null
