@@ -6,27 +6,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        body, html { margin:0; padding:0; height:100%; font-family: 'Noto Sans JP', 'Meiryo', sans-serif; }
-        #container { width:100%; height:100vh; padding:20px; box-sizing:border-box; }
-        canvas { max-width:100%; max-height:100%; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; min-height: 100%; font-family: 'Noto Sans JP', 'Meiryo', sans-serif; }
+        #container { width: 100%; height: 100vh; min-height: 300px; padding: 16px 20px 20px; display: flex; flex-direction: column; }
+        .toolbar { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding-bottom: 12px; flex: 0 0 auto; }
+        .toolbar label { font-size: 14px; color: #333; }
+        #dateRange { min-width: 140px; padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; background: #fff; color: #222; font: inherit; }
+        .chart-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+        canvas { max-width: 100%; max-height: 100%; }
+        @media (max-width: 480px) {
+            #container { padding: 12px; }
+        }
     </style>
 </head>
 <body>
-    <div id="container">
-        <canvas id="chart"></canvas>
-    </div>
+    <main id="container">
+        <div class="toolbar">
+            <label for="dateRange">表示期間</label>
+            <select id="dateRange" aria-label="表示する日付の期間">
+                <option value="30" selected>過去30日間</option>
+                <option value="90">過去90日間</option>
+                <option value="180">過去180日間</option>
+                <option value="365">過去365日間</option>
+                <option value="all">全期間（無制限）</option>
+            </select>
+        </div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+    </main>
 
     <script>
         const verticalLinePlugin = {
             id: 'verticalLinePlugin',
             afterDraw(chart) {
                 const { ctx, chartArea, tooltip } = chart;
+                if (!tooltip || !tooltip._active || !tooltip._active.length || !chartArea) return;
 
-                if (!tooltip || !tooltip._active || !tooltip._active.length) return;
-
-                const activePoint = tooltip._active[0].element;
-                const x = activePoint.x;
-
+                const x = tooltip._active[0].element.x;
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(x, chartArea.top);
@@ -40,72 +55,104 @@
 
         Chart.register(verticalLinePlugin);
 
+        const dateRangeSelect = document.getElementById('dateRange');
+        let allRecords = [];
+        let chart = null;
+
+        // YYYY-MM-DD形式の日付をローカル日付として扱う（UTCによる日付ずれを防ぐ）
+        function parseDateOnly(dateText) {
+            const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateText.trim());
+            if (!match) return null;
+            const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            if (date.getFullYear() !== Number(match[1]) || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[3])) return null;
+            date.setHours(0, 0, 0, 0);
+            return date;
+        }
+
+        function applyDateFilter() {
+            const range = dateRangeSelect.value;
+            let records = allRecords;
+
+            if (range !== 'all') {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const startDate = new Date(today);
+                // 今日を含めて指定日数分（30日間なら今日から29日前まで）
+                startDate.setDate(startDate.getDate() - (Number(range) - 1));
+                records = allRecords.filter(record => record.date >= startDate && record.date <= today);
+            }
+
+            if (chart) {
+                chart.data.labels = records.map(record => record.label);
+                chart.data.datasets[0].data = records.map(record => record.value);
+                chart.update();
+            }
+        }
+
         // CSV 読み込み
         fetch('daily_activeUsers.csv?' + Date.now())
-            .then(r => r.text())
+            .then(response => {
+                if (!response.ok) throw new Error('CSVの取得に失敗しました');
+                return response.text();
+            })
             .then(csvText => {
-                const rows = csvText.trim().split('\n').slice(1); // ヘッダー除去
-                const dates = [];
-                const values = [];
+                const rows = csvText.replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1); // ヘッダー除去
 
-                rows.forEach(row => {
-                    if (!row.trim()) return;
-                    const [date, val] = row.split(',');
-                    dates.push(date);
-                    values.push(parseInt(val));
-                });
+                allRecords = rows.map(row => {
+                    if (!row.trim()) return null;
+                    const [dateText, valueText] = row.split(',');
+                    const date = parseDateOnly((dateText || '').trim());
+                    const value = Number.parseInt((valueText || '').trim(), 10);
+                    if (!date || !Number.isFinite(value)) return null;
+                    return { date, label: dateText.trim(), value };
+                }).filter(Boolean).sort((a, b) => a.date - b.date);
 
-                new Chart(document.getElementById('chart'), {
-                  type: 'line',
-                  data: {
-                    labels: dates,
-                    datasets: [{
-                      label: '閲覧者数',
-                      data: values,
-                      borderColor: '#3388ff',
-                      backgroundColor: 'rgba(51, 136, 255, 0.1)',
-                      borderWidth: 2,
-                      tension: 0,
-                      pointRadius: 0,
-                      pointHoverRadius: 0
-                    }]
-                  },
-                  options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                      legend: { display: false },
-                      title: { display: false },
-                      interaction: {
-                        mode: 'index',
-                        intersect: false
-                      },
-                      tooltip: {
-                        backgroundColor: 'rgba(255,255,255,0.95)',
-                        titleColor: '#000',
-                        bodyColor: '#000',
-                        borderWidth: 0,
-                        usePointStyle: false,
-                        displayColors: false,
-                        intersect: false,
-                        mode: 'index',
-                        callbacks: {
-                          title: function(tooltipItems) {
-                            return tooltipItems[0]?.label ?? "";
-                          },
-                          label: function(context) {
-                            const value = context.formattedValue ?? (context.parsed && context.parsed.y) ?? context.raw;
-                            return `閲覧者数: ${value} (viewers)`;
-                          }
-                        }
-                      }
+                chart = new Chart(document.getElementById('chart'), {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: '閲覧者数',
+                            data: [],
+                            borderColor: '#3388ff',
+                            backgroundColor: 'rgba(51, 136, 255, 0.1)',
+                            borderWidth: 2,
+                            tension: 0,
+                            pointRadius: 0,
+                            pointHoverRadius: 0
+                        }]
                     },
-                    scales: {
-                      x: { title: { display: false }, grid: { display: false } },
-                      y: { beginAtZero: true, title: { display: false } }
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(255,255,255,0.95)',
+                                titleColor: '#000',
+                                bodyColor: '#000',
+                                borderWidth: 0,
+                                usePointStyle: false,
+                                displayColors: false,
+                                intersect: false,
+                                mode: 'index',
+                                callbacks: {
+                                    title: tooltipItems => tooltipItems[0]?.label ?? '',
+                                    label: context => `閲覧者数: ${context.formattedValue ?? context.raw} (viewers)`
+                                }
+                            }
+                        },
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { title: { display: false }, grid: { display: false } },
+                            y: { beginAtZero: true, title: { display: false } }
+                        }
                     }
-                  }
                 });
+
+                applyDateFilter();
+                dateRangeSelect.addEventListener('change', applyDateFilter);
             })
             .catch(() => {
                 document.getElementById('container').innerHTML = '<p style="color:red;padding:20px;">daily_activeUsers.csvの読み込みに失敗しました</p>';
