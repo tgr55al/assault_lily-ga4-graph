@@ -106,7 +106,7 @@ jobs:
           mkdir -p data/page-contents
           page_count=0
 
-          for pageid in $(jq -r '.[0:5][].pageid' data/pages.json); do
+          for pageid in $(jq -r '.[].pageid' data/pages.json); do
             echo "ページ取得中: $pageid"
 
             response=$(curl -fsS \
