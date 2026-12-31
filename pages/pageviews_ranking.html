@@ -6,71 +6,69 @@
   <meta name="color-scheme" content="light">
   <title>閲覧者数ランキング</title>
   <style>
-    :root {
-      --ink: #17243a;
-      --muted: #65738a;
-      --line: #e2e8f0;
-      --paper: #ffffff;
-      --wash: #f4f7fb;
-      --blue: #315fe8;
-      --blue-dark: #2449ba;
-      --green: #13795b;
-      --red: #b42318;
-      --shadow: 0 16px 44px rgba(27, 45, 82, .09);
-    }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      color: var(--ink);
-      background: radial-gradient(ellipse at 90% 0%, rgba(70,111,245,.10), transparent 34rem), var(--wash);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
-      line-height: 1.55;
+      min-width: 300px;
+      background: #f8f8f8;
+      color: #222;
+      font-family: "Hiragino Sans", "Meiryo", sans-serif;
+      font-size: 13px;
     }
-    .shell { width: min(1160px, calc(100% - 36px)); margin: 0 auto; padding: 28px 0 56px; }
-    .card { border: 1px solid rgba(215,224,238,.9); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
-    .ranking-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 20px; padding: 18px 21px; border-bottom: 1px solid var(--line); }
-    .ranking-title-group { display: grid; align-content: center; gap: 4px; flex: 1 1 190px; }
-    .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-    .field { display: grid; gap: 6px; }
-    .field label, .field-label { color: #65738a; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
-    .segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: #f6f8fc; }
-    .segmented button { min-height: 34px; padding: 0 16px; border: 0; border-radius: 8px; color: #66748a; background: transparent; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
-    .segmented button[aria-pressed="true"] { color: #2449ba; background: #fff; box-shadow: 0 1px 5px rgba(21,38,73,.13); }
-    .segmented button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
-    select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; outline: none; }
-    select:focus { border-color: #91a9fb; box-shadow: 0 0 0 3px rgba(49,95,232,.11); }
-    .period-field { min-width: 150px; }
-    .limit-field { min-width: 140px; }
+    .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 0 20px; }
+    .card { border: 0; border-radius: 0; background: #fff; box-shadow: none; }
+    .ranking-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
+    .ranking-title-group { display: grid; align-content: center; gap: 2px; flex: 1 1 190px; }
+    .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
+    .field { display: grid; gap: 3px; }
+    .field label, .field-label { color: #555; font-size: 12px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+    .segmented { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+    button { padding: 4px 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    button:hover { background: #f0f0f0; }
+    button:active { background: #e0e0e0; }
+    button[aria-pressed="true"] { border-color: #999; background: #e9e9e9; color: #222; }
+    button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
+    select { width: 100%; height: 28px; padding: 3px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; outline: none; }
+    select:focus { border-color: #777; }
+    .period-field { min-width: 135px; }
+    .limit-field { min-width: 120px; }
     .ranking { overflow: hidden; }
-    .ranking-head h2 { margin: 0; font-size: 16px; }
-    .result-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
-    .table-wrap { overflow-x: auto; }
+    .ranking-head h2 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; }
+    .result-count { color: #888; font-size: 11px; line-height: 1.2; white-space: nowrap; }
+    .table-wrap { overflow: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    thead { color: #66748a; background: #f8faff; font-size: 11px; letter-spacing: .045em; }
-    th, td { padding: 11px 18px; border-bottom: 1px solid #edf0f5; text-align: left; }
-    th:first-child, td:first-child { width: 78px; text-align: center; }
-    th:last-child, td:last-child { width: 180px; text-align: right; font-variant-numeric: tabular-nums; }
-    tbody tr:hover { background: #f8faff; }
+    thead { background: #f2f2f2; color: #444; font-size: 12px; letter-spacing: 0; }
+    th, td { padding: 6px 10px; border-bottom: 1px solid #e5e5e5; text-align: left; }
+    th:first-child, td:first-child { width: 64px; text-align: center; }
+    th:last-child, td:last-child { width: 150px; text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #fafafa; }
     tbody tr:last-child td { border-bottom: 0; }
-    .rank { color: #68758a; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .rank.top { color: var(--blue); }
-    .page-link { color: #263c68; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
-    .page-link:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
-    .page-name { color: #34425a; font-weight: 650; overflow-wrap: anywhere; }
-    .views { font-weight: 750; }
-    .views small { margin-left: 3px; color: #8793a5; font-size: 10px; font-weight: 500; }
-    .empty { display: none; padding: 46px 20px; color: var(--muted); text-align: center; font-size: 13px; }
-    @media (max-width: 720px) {
-      .shell { width: min(100% - 22px, 1160px); padding-top: 20px; }
-      .ranking-head { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 12px; }
-      .ranking-title-group { width: 100%; flex: 0 0 auto; gap: 2px; }
-      .ranking-controls { width: 100%; gap: 8px; }
-      th, td { padding: 10px 12px; }
+    .rank { color: #555; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .rank.top { color: #333; }
+    .page-link { color: #333; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+    .page-link:hover { color: #1565c0; text-decoration: underline; }
+    .page-name { color: #333; font-weight: 500; overflow-wrap: anywhere; }
+    .views { font-weight: 600; }
+    .views small { margin-left: 3px; color: #888; font-size: 10px; font-weight: 400; }
+    .empty { display: none; padding: 20px 12px; color: #666; text-align: center; font-size: 12px; }
+    @media (max-width: 768px) {
+      body { font-size: 12px; }
+      .ranking-head { align-items: flex-start; flex-direction: column; gap: 4px; padding: 4px 6px; }
+      .ranking-title-group { width: 100%; flex: 0 0 auto; gap: 1px; }
+      .ranking-controls { width: 100%; gap: 4px; }
+      .field { gap: 2px; }
+      .field label, .field-label { font-size: 11px; }
+      button { padding: 3px 8px; font-size: 11px; }
+      select { height: 26px; padding: 2px 4px; font-size: 11px; }
+      .period-field { min-width: 115px; flex: 1 1 120px; }
+      .limit-field { min-width: 105px; flex: 1 1 110px; }
+      th, td { padding: 6px 8px; }
       th:last-child, td:last-child { width: 110px; }
     }
     @media (max-width: 480px) {
-      .ranking-head { gap: 6px; padding: 8px 10px; }
-      .segmented button { padding: 0 13px; }
+      .ranking-head { gap: 3px; padding: 3px 5px; }
+      button { padding: 2px 6px; font-size: 10px; }
+      .field label, .field-label { font-size: 10px; }
+      .segmented { gap: 3px; }
     }
   </style>
 </head>
