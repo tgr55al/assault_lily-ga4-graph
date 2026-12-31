@@ -12,7 +12,6 @@
         .toolbar { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding-bottom: 8px; flex: 0 0 auto; }
         .toolbar label { font-size: 14px; color: #333; }
         #dateRange { min-width: 140px; padding: 7px 10px; border: 1px solid #ccc; border-radius: 5px; background: #fff; color: #222; font: inherit; }
-        #status { margin: 0 0 8px; min-height: 1.2em; color: #666; font-size: 12px; }
         .chart-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
         canvas { max-width: 100%; max-height: 100%; }
         @media (max-width: 480px) {
@@ -32,7 +31,6 @@
                 <option value="all">全期間（無制限）</option>
             </select>
         </div>
-        <p id="status" role="status" aria-live="polite"></p>
         <div class="chart-wrap"><canvas id="chart"></canvas></div>
     </main>
 
@@ -58,7 +56,6 @@
         Chart.register(verticalLinePlugin);
 
         const dateRangeSelect = document.getElementById('dateRange');
-        const statusElement = document.getElementById('status');
         let allRecords = [];
         let chart = null;
 
@@ -90,10 +87,6 @@
                 chart.data.datasets[0].data = records.map(record => record.value);
                 chart.update();
             }
-
-            statusElement.textContent = records.length === 0
-                ? '選択した期間に該当するデータがありません。'
-                : `${records.length.toLocaleString('ja-JP')}日分を表示中`;
         }
 
         // ── 設定 ──────────────────────────────────────────
