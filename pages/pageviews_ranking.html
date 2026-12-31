@@ -14,14 +14,14 @@
       font-family: "Hiragino Sans", "Meiryo", sans-serif;
       font-size: 13px;
     }
-    .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 0 20px; }
+    .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0; }
     .card { border: 0; border-radius: 0; background: #fff; box-shadow: none; }
     .ranking-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
     .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
     .field { display: grid; gap: 3px; }
     .field label, .field-label { color: #555; font-size: 12px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
     .segmented { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; }
-    button { padding: 4px 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    button { height: 28px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
     button:hover { background: #f0f0f0; }
     button:active { background: #e0e0e0; }
     button[aria-pressed="true"] { border-color: #999; background: #e9e9e9; color: #222; }
@@ -30,6 +30,8 @@
     select:focus { border-color: #777; }
     .period-field { width: 135px; min-width: 135px; flex: 0 0 135px; }
     .limit-field { width: 120px; min-width: 120px; flex: 0 0 120px; }
+    .character-filter { display: flex; height: 28px; align-items: center; gap: 5px; padding: 0 2px; color: #444; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .character-filter input { width: 15px; height: 15px; margin: 0; accent-color: #555; }
     .ranking { overflow: hidden; }
     .table-wrap { max-height: calc(100vh - 100px); overflow: auto; }
     table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
@@ -54,17 +56,18 @@
       .ranking-controls { width: 100%; gap: 4px; }
       .field { gap: 2px; }
       .field label, .field-label { font-size: 11px; }
-      button { padding: 3px 8px; font-size: 11px; }
+      button { height: 26px; padding: 0 8px; font-size: 11px; }
       select { height: 26px; padding: 2px 4px; font-size: 11px; }
       .period-field { width: 135px; min-width: 135px; flex: 0 0 135px; }
       .limit-field { width: 120px; min-width: 120px; flex: 0 0 120px; }
+      .character-filter { height: 26px; font-size: 11px; }
       th, td { padding: 6px 8px; }
       th:first-child, td:first-child { width: 48px; }
       th:last-child, td:last-child { width: 92px; }
     }
     @media (max-width: 480px) {
       .ranking-head { gap: 3px; padding: 3px 5px; }
-      button { padding: 2px 6px; font-size: 10px; }
+      button { height: 26px; padding: 0 6px; font-size: 10px; }
       .field label, .field-label { font-size: 10px; }
       .segmented { gap: 3px; }
     }
@@ -97,6 +100,10 @@
               <option value="100" selected>100位まで</option>
             </select>
           </div>
+          <label class="character-filter" for="characterOnly">
+            <input id="characterOnly" type="checkbox" disabled>
+            <span>キャラクターのみ</span>
+          </label>
         </div>
       </div>
       <div class="table-wrap">
@@ -124,6 +131,7 @@
       const numberFormat = new Intl.NumberFormat("ja-JP");
       const periodSelect = document.getElementById("periodSelect");
       const limitSelect = document.getElementById("limitSelect");
+      const characterOnly = document.getElementById("characterOnly");
       const rankingBody = document.getElementById("rankingBody");
       const emptyState = document.getElementById("emptyState");
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
@@ -131,7 +139,7 @@
       let mode = "month";
       let rankLimit = 100;
       let periodTotals = { month: new Map(), year: new Map() };
-      let pageNames = new Map();
+      let pageNames = { byPath: new Map(), byId: new Map(), isCharacter: new Map() };
 
       function normalizePath(value) {
         if (typeof value !== "string" || !value) return "";
@@ -153,6 +161,7 @@
       function buildPageNames(master) {
         const byPath = new Map();
         const byId = new Map();
+        const isCharacter = new Map();
         const pathFields = ["path", "pagePath", "page_path", "pageUrl", "page_url", "pathname", "url", "uri"];
         const titleFields = ["title", "pageTitle", "page_title", "pageName", "page_name", "name", "label", "displayName"];
         const idFields = ["id", "pageId", "page_id", "pageid"];
@@ -167,6 +176,15 @@
           if (typeof value === "string") return value.trim();
           if (!value || typeof value !== "object" || Array.isArray(value)) return "";
           return stringField(value, titleFields);
+        }
+        function addPage(path, value) {
+          const normalized = normalizePath(path);
+          if (!normalized || !value || typeof value !== "object" || Array.isArray(value)) return;
+          const title = titleFrom(value);
+          if (title) byPath.set(normalized, title);
+          if (typeof value.isCharacter === "boolean") isCharacter.set(normalized, value.isCharacter);
+          const idMatch = normalized.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+          if (idMatch && title) saveId(idMatch[1], title);
         }
         function saveId(id, title) {
           if (id !== undefined && id !== null && title) byId.set(String(id), title);
@@ -203,6 +221,7 @@
                 const idMatch = normalizedKey.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
                 if (idMatch) saveId(idMatch[1], mappedTitle);
               }
+              addPage(normalizedKey, value);
             } else if (/^\d+$/.test(key)) {
               const mappedTitle = titleFrom(value);
               if (mappedTitle) saveId(key, mappedTitle);
@@ -212,7 +231,7 @@
         }
 
         visit(master);
-        return { byPath, byId };
+        return { byPath, byId, isCharacter };
       }
 
       function titleForPath(path) {
@@ -273,6 +292,7 @@
         }
 
         const rows = Array.from(pages, ([path, visitors]) => ({ path, visitors, title: titleForPath(path) || path }))
+          .filter(row => !characterOnly.checked || pageNames.isCharacter.get(row.path) === true)
           .sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path, "ja"));
         const topRows = rows.slice(0, rankLimit);
         emptyState.style.display = topRows.length ? "none" : "block";
@@ -330,6 +350,7 @@
           periodTotals = parsed.totals;
           modeButtons.forEach(button => { button.disabled = false; });
           limitSelect.disabled = false;
+          characterOnly.disabled = false;
           populatePeriods(true);
 
           const uniquePaths = new Set(Object.keys(viewsData).map(normalizePath).filter(path => path && !EXCLUDED_PATHS.has(path)));
@@ -355,6 +376,7 @@
         rankLimit = Number(limitSelect.value) || 100;
         render();
       });
+      characterOnly.addEventListener("change", render);
       loadData();
     })();
   </script>
