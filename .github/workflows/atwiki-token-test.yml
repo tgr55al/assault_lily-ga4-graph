@@ -99,10 +99,35 @@ jobs:
 
           echo "全ページ取得完了: $page_count 件"
 
+      - name: Fetch page contents (test 5 pages)
+        env:
+          ACCESS_TOKEN: ${{ steps.refresh.outputs.access_token }}
+        run: |
+          mkdir -p data/page-contents
+          page_count=0
+
+          for pageid in $(jq -r '.[0:5][].pageid' data/pages.json); do
+            echo "ページ取得中: $pageid"
+
+            response=$(curl -fsS \
+              -H "Authorization: Bearer $ACCESS_TOKEN" \
+              -H "User-Agent: AssaultLilyWikiTool/0.1" \
+              "https://w.atwiki.jp/_api/v1/wikis/946test/pages/$pageid")
+
+            echo "$response" | jq -e '.pageid and (.source != null)' > /dev/null
+
+            echo "$response" | jq '.' > "data/page-contents/${pageid}.json"
+
+            page_count=$((page_count + 1))
+            sleep 1
+          done
+
+          echo "本文取得完了: $page_count 件"
+
       - name: Upload page list
         uses: actions/upload-artifact@v4
         with:
           name: atwiki-page-list
-          path: data/pages.json
+          path: data/
           if-no-files-found: error
           retention-days: 7
