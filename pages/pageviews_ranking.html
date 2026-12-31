@@ -37,11 +37,12 @@
     table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
     thead { background: #e1e3f5; color: #444; font-size: 12px; letter-spacing: 0; }
     thead th { position: sticky; top: var(--ranking-head-height, 44px); z-index: 2; background: #e1e3f5; }
-    th, td { padding: 6px 10px; border-bottom: 1px solid #cbd5e1; text-align: left; }
+    th, td { padding: 6px 10px; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; text-align: left; }
     th:first-child, td:first-child { width: 54px; text-align: center; }
     th:last-child, td:last-child { width: 100px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
     tbody tr:hover { background: #fafafa; }
     tbody tr:last-child td { border-bottom: 0; }
+    th:last-child, td:last-child { border-right: 0; }
     .rank { color: #555; font-weight: 600; font-variant-numeric: tabular-nums; }
     .rank.top { color: #333; }
     .page-link { color: #0066DC; font-weight: 500; text-decoration: none; overflow-wrap: break-word; }
