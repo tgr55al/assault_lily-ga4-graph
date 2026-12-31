@@ -16,7 +16,7 @@
     }
     .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0; }
     .card { border: 0; border-radius: 0; background: #fff; box-shadow: none; }
-    .ranking-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
+    .ranking-head { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
     .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
     .field { display: grid; gap: 3px; }
     .field label, .field-label { color: #555; font-size: 12px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
@@ -36,7 +36,7 @@
     .table-wrap { overflow: visible; }
     table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
     thead { background: #f2f2f2; color: #444; font-size: 12px; letter-spacing: 0; }
-    thead th { position: sticky; top: 0; z-index: 1; background: #f2f2f2; }
+    thead th { position: sticky; top: var(--ranking-head-height, 44px); z-index: 2; background: #f2f2f2; }
     th, td { padding: 6px 10px; border-bottom: 1px solid #e5e5e5; text-align: left; }
     th:first-child, td:first-child { width: 54px; text-align: center; }
     th:last-child, td:last-child { width: 100px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -135,6 +135,18 @@
       const rankingBody = document.getElementById("rankingBody");
       const emptyState = document.getElementById("emptyState");
       const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+      const rankingHead = document.querySelector ? document.querySelector(".ranking-head") : null;
+
+      function updateStickyTableHeaderOffset() {
+        if (!rankingHead) return;
+        document.documentElement.style.setProperty("--ranking-head-height", `${rankingHead.offsetHeight}px`);
+      }
+      updateStickyTableHeaderOffset();
+      if (rankingHead && typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(updateStickyTableHeaderOffset).observe(rankingHead);
+      } else if (rankingHead && typeof window !== "undefined") {
+        window.addEventListener("resize", updateStickyTableHeaderOffset);
+      }
 
       let mode = "month";
       let rankLimit = 100;
