@@ -4261,6 +4261,7 @@
 
     { "from": "hozumi",   "to": "kaoru_hayashi",  "type": "同レギオン",    "spoiler": false },
     { "from": "hozumi",   "to": "maasa",  "type": "同レギオン",    "spoiler": false },
+    { "from": "hozumi",   "to": "matsuri",  "type": "祀を擁護", "arrows": "to",    "spoiler": false },
 
     { "from": "maasa",   "to": "misora",  "type": "良きライバル",    "spoiler": false },
 
