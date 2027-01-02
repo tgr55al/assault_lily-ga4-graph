@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>閲覧者数ランキング</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-width: 300px;
+      background: #f8f8f8;
+      color: #222;
+      font-family: 'Noto Sans JP', 'Meiryo', sans-serif;
+      font-size: 14px;
+    }
+    .shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0; }
+    .card { border: 0; border-radius: 0; background: #fff; box-shadow: none; }
+    .ranking-head { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
+    .ranking-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; }
+    .field { display: grid; gap: 3px; }
+    .field label, .field-label { color: #555; font-size: 12px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+    .segmented { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+    button { height: 28px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+    button:hover { background: #f0f0f0; }
+    button:active { background: #e0e0e0; }
+    button[aria-pressed="true"] { border-color: #E65100; background: #E65100; color: #fff; }
+    button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
+    select { width: 100%; height: 28px; padding: 3px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #333; font: inherit; font-size: 12px; cursor: pointer; outline: none; }
+    select:focus { border-color: #777; }
+    .period-field { width: 80px; min-width: 80px; flex: 0 0 80px; }
+    .limit-field { width: 90px; min-width: 90px; flex: 0 0 90px; }
+    .character-filter { display: flex; height: 28px; align-items: center; gap: 5px; padding: 0 2px; color: #444; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .character-filter input { width: 15px; height: 15px; margin: 0; accent-color: #555; }
+    .ranking { overflow: visible; }
+    .table-wrap { overflow: visible; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+    thead { background: #e1e3f5; color: #444; font-size: 12px; letter-spacing: 0; }
+    thead th { position: sticky; top: var(--ranking-head-height, 44px); z-index: 2; background: #e1e3f5; }
+    th, td { padding: 4px 8px; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; text-align: left; }
+    th:first-child, td:first-child { width: 54px; text-align: center; white-space: nowrap; }
+    th:last-child, td:last-child { width: 100px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #fafafa; }
+    tbody tr:last-child td { border-bottom: 0; }
+	th:last-child, td:last-child { border-right: 0; }
+    .rank { color: #555; font-variant-numeric: tabular-nums; }
+    .rank.top { color: #333; }
+    .page-link { color: #0066DC; text-decoration: none; overflow-wrap: break-word; }
+    .page-link:hover { color: #0056B3; text-decoration: underline; }
+    .page-name { color: #0066DC; overflow-wrap: break-word; }
+    .views small { margin-left: 3px; color: #888; font-size: 10px; font-weight: 400; }
+    .empty { display: none; padding: 20px 12px; color: #666; text-align: center; font-size: 12px; }
+    @media (max-width: 768px) {
+      .ranking-head { align-items: flex-start; flex-direction: column; gap: 4px; padding: 4px 6px; }
+      .ranking-controls { width: 100%; gap: 4px; }
+      .field { gap: 2px; }
+      .field label, .field-label { font-size: 11px; }
+      button { height: 26px; padding: 0 8px; font-size: 11px; }
+      select { height: 26px; padding: 2px 4px; font-size: 11px; }
+      .period-field { width: 80px; min-width: 80px; flex: 0 0 80px; }
+      .limit-field { width: 90px; min-width: 90px; flex: 0 0 90px; }
+      .character-filter { height: 26px; font-size: 11px; }
+    }
+    @media (max-width: 480px) {
+      .ranking-head { gap: 3px; padding: 3px 5px; }
+      button { height: 26px; padding: 0 6px; font-size: 10px; }
+      .field label, .field-label { font-size: 10px; }
+      .segmented { gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card ranking" aria-label="閲覧者数ランキング">
+      <div class="ranking-head">
+        <div class="ranking-controls" aria-label="ランキング設定">
+          <div class="field">
+            <span class="field-label">集計単位</span>
+            <div class="segmented" role="group" aria-label="集計単位">
+              <button type="button" data-mode="month" aria-pressed="true" disabled>月別</button>
+              <button type="button" data-mode="year" aria-pressed="false" disabled>年別</button>
+            </div>
+          </div>
+          <div class="field period-field">
+            <label for="periodSelect">対象期間</label>
+            <select id="periodSelect" disabled><option>読み込み中…</option></select>
+          </div>
+          <div class="field limit-field">
+            <label for="limitSelect">表示する順位</label>
+            <select id="limitSelect" disabled>
+              <option value="10">10位まで</option>
+              <option value="30">30位まで</option>
+              <option value="50">50位まで</option>
+              <option value="80">80位まで</option>
+              <option value="100" selected>100位まで</option>
+            </select>
+          </div>
+          <label class="character-filter" for="characterOnly">
+            <input id="characterOnly" type="checkbox" checked disabled>
+            <span>キャラのみ</span>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">順位</th><th scope="col">ページ名</th><th scope="col">合計閲覧者数</th></tr></thead>
+          <tbody id="rankingBody"></tbody>
+        </table>
+        <div class="empty" id="emptyState">この期間に表示できるページがありません。</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PAGEVIEWS_URL = "./pageviews_by_page.json";
+      const PAGE_MASTER_URL = "./page_master.json";
+      const EXCLUDED_PATHS = new Set([
+        "/assault_lily-ga4-graph/relationship.html",
+        "/assault_lily/list",
+        "/assault_lily",
+        "/assault_lily/pages/1.html"
+      ]);
+      const numberFormat = new Intl.NumberFormat("ja-JP");
+      const periodSelect = document.getElementById("periodSelect");
+      const limitSelect = document.getElementById("limitSelect");
+      const characterOnly = document.getElementById("characterOnly");
+      const rankingBody = document.getElementById("rankingBody");
+      const emptyState = document.getElementById("emptyState");
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+      const rankingHead = document.querySelector ? document.querySelector(".ranking-head") : null;
+
+      function updateStickyTableHeaderOffset() {
+        if (!rankingHead) return;
+        document.documentElement.style.setProperty("--ranking-head-height", `${rankingHead.offsetHeight}px`);
+      }
+      updateStickyTableHeaderOffset();
+      if (rankingHead && typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(updateStickyTableHeaderOffset).observe(rankingHead);
+      } else if (rankingHead && typeof window !== "undefined") {
+        window.addEventListener("resize", updateStickyTableHeaderOffset);
+      }
+
+      let mode = "month";
+      let rankLimit = 100;
+      let periodTotals = { month: new Map(), year: new Map() };
+      let pageNames = { byPath: new Map(), byId: new Map(), isCharacter: new Map() };
+
+      function normalizePath(value) {
+        if (typeof value !== "string" || !value) return "";
+        let path = value;
+        if (/^https?:\/\//i.test(path)) {
+          try { path = new URL(path).pathname; } catch (_) { return ""; }
+        }
+        path = path.split("?")[0].split("#")[0];
+        if (path.length > 1) path = path.replace(/\/+$/, "");
+        return path || "/";
+      }
+
+      function addToPeriod(periodMap, period, path, visitors) {
+        if (!periodMap.has(period)) periodMap.set(period, new Map());
+        const pages = periodMap.get(period);
+        pages.set(path, (pages.get(path) || 0) + visitors);
+      }
+
+      function buildPageNames(master) {
+        const byPath = new Map();
+        const byId = new Map();
+        const isCharacter = new Map();
+        const pathFields = ["path", "pagePath", "page_path", "pageUrl", "page_url", "pathname", "url", "uri"];
+        const titleFields = ["title", "pageTitle", "page_title", "pageName", "page_name", "name", "label", "displayName"];
+        const idFields = ["id", "pageId", "page_id", "pageid"];
+
+        function stringField(object, fields) {
+          for (const field of fields) {
+            if (typeof object[field] === "string" && object[field].trim()) return object[field].trim();
+          }
+          return "";
+        }
+        function titleFrom(value) {
+          if (typeof value === "string") return value.trim();
+          if (!value || typeof value !== "object" || Array.isArray(value)) return "";
+          return stringField(value, titleFields);
+        }
+        function addPage(path, value) {
+          const normalized = normalizePath(path);
+          if (!normalized || !value || typeof value !== "object" || Array.isArray(value)) return;
+          const title = titleFrom(value);
+          if (title) byPath.set(normalized, title);
+          if (typeof value.isCharacter === "boolean") isCharacter.set(normalized, value.isCharacter);
+          const idMatch = normalized.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+          if (idMatch && title) saveId(idMatch[1], title);
+        }
+        function saveId(id, title) {
+          if (id !== undefined && id !== null && title) byId.set(String(id), title);
+        }
+        function visit(node) {
+          if (Array.isArray(node)) {
+            node.forEach(visit);
+            return;
+          }
+          if (!node || typeof node !== "object") return;
+
+          const title = titleFrom(node);
+          const path = stringField(node, pathFields);
+          if (path && title) {
+            const normalized = normalizePath(path);
+            if (normalized) byPath.set(normalized, title);
+          }
+          if (title) {
+            for (const field of idFields) {
+              if (node[field] !== undefined && node[field] !== null) saveId(node[field], title);
+            }
+            if (path) {
+              const idMatch = normalizePath(path).match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+              if (idMatch) saveId(idMatch[1], title);
+            }
+          }
+
+          for (const [key, value] of Object.entries(node)) {
+            const normalizedKey = normalizePath(key);
+            if (normalizedKey.startsWith("/")) {
+              const mappedTitle = titleFrom(value);
+              if (mappedTitle) {
+                byPath.set(normalizedKey, mappedTitle);
+                const idMatch = normalizedKey.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+                if (idMatch) saveId(idMatch[1], mappedTitle);
+              }
+              addPage(normalizedKey, value);
+            } else if (/^\d+$/.test(key)) {
+              const mappedTitle = titleFrom(value);
+              if (mappedTitle) saveId(key, mappedTitle);
+            }
+            if (value && typeof value === "object") visit(value);
+          }
+        }
+
+        visit(master);
+        return { byPath, byId, isCharacter };
+      }
+
+      function titleForPath(path) {
+        const normalized = normalizePath(path);
+        if (pageNames.byPath.has(normalized)) return pageNames.byPath.get(normalized);
+        const idMatch = normalized.match(/\/pages\/([^/]+?)(?:\.(?:html|amp))?$/i);
+        if (idMatch && pageNames.byId.has(idMatch[1])) return pageNames.byId.get(idMatch[1]);
+        return "";
+      }
+
+      function parsePageviews(data) {
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("pageviews_by_page.json の形式が正しくありません。");
+        }
+        const totals = { month: new Map(), year: new Map() };
+        let validEntries = 0;
+        let skippedPages = 0;
+        for (const [rawPath, dailyData] of Object.entries(data)) {
+          const path = normalizePath(rawPath);
+          if (!path || EXCLUDED_PATHS.has(path)) {
+            skippedPages++;
+            continue;
+          }
+          if (!dailyData || typeof dailyData !== "object" || Array.isArray(dailyData)) continue;
+          for (const [date, visitors] of Object.entries(dailyData)) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || typeof visitors !== "number" || !Number.isFinite(visitors) || visitors < 0) continue;
+            addToPeriod(totals.month, date.slice(0, 7), path, visitors);
+            addToPeriod(totals.year, date.slice(0, 4), path, visitors);
+            validEntries++;
+          }
+        }
+        if (!validEntries) throw new Error("集計可能な日別閲覧者数がありません。");
+        return { totals, skippedPages };
+      }
+
+      function populatePeriods(selectLatest) {
+        const periods = Array.from(periodTotals[mode].keys()).sort().reverse();
+        periodSelect.replaceChildren();
+        periods.forEach(period => {
+          const option = document.createElement("option");
+          option.value = period;
+          option.textContent = mode === "month" ? period.replace("-", "/") : period;
+          periodSelect.append(option);
+        });
+        periodSelect.disabled = periods.length === 0;
+        if (periods.length && (selectLatest || !periods.includes(periodSelect.value))) periodSelect.value = periods[0];
+        render();
+      }
+
+      function render() {
+        const period = periodSelect.value;
+        const pages = periodTotals[mode].get(period);
+        rankingBody.replaceChildren();
+
+        if (!pages) {
+          emptyState.style.display = "block";
+          return;
+        }
+
+        const rows = Array.from(pages, ([path, visitors]) => ({ path, visitors, title: titleForPath(path) || path }))
+          .filter(row => !characterOnly.checked || pageNames.isCharacter.get(row.path) === true)
+          .sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path, "ja"));
+        const topRows = rows.slice(0, rankLimit);
+        emptyState.style.display = topRows.length ? "none" : "block";
+
+        const fragment = document.createDocumentFragment();
+        topRows.forEach((row, index) => {
+          const tr = document.createElement("tr");
+          const rankCell = document.createElement("td");
+          const rank = document.createElement("span");
+          rank.className = "rank" + (index < 3 ? " top" : "");
+          rank.textContent = `${index + 1}位`;
+          rankCell.append(rank);
+
+          const pageCell = document.createElement("td");
+          if (row.path === "/assault_lily" || row.path.startsWith("/assault_lily/")) {
+            const link = document.createElement("a");
+            link.className = "page-link";
+            link.href = "https://w.atwiki.jp" + row.path;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = row.title;
+            link.title = row.path;
+            pageCell.append(link);
+          } else {
+            const name = document.createElement("span");
+            name.className = "page-name";
+            name.textContent = row.title;
+            name.title = row.path;
+            pageCell.append(name);
+          }
+
+          const visitorsCell = document.createElement("td");
+          visitorsCell.className = "views";
+          visitorsCell.textContent = numberFormat.format(row.visitors);
+          const unit = document.createElement("small");
+          unit.textContent = "人";
+          visitorsCell.append(unit);
+          tr.append(rankCell, pageCell, visitorsCell);
+          fragment.append(tr);
+        });
+        rankingBody.append(fragment);
+      }
+
+      async function loadData() {
+        try {
+          const [viewsResponse, masterResponse] = await Promise.all([
+            fetch(PAGEVIEWS_URL + "?" + Date.now(), { cache: "no-store" }),
+            fetch(PAGE_MASTER_URL + "?" + Date.now(), { cache: "no-store" })
+          ]);
+          if (!viewsResponse.ok) throw new Error(`pageviews_by_page.json の読み込みに失敗しました (HTTP ${viewsResponse.status})`);
+          if (!masterResponse.ok) throw new Error(`page_master.json の読み込みに失敗しました (HTTP ${masterResponse.status})`);
+          const [viewsData, masterData] = await Promise.all([viewsResponse.json(), masterResponse.json()]);
+          const parsed = parsePageviews(viewsData);
+          pageNames = buildPageNames(masterData);
+          periodTotals = parsed.totals;
+          modeButtons.forEach(button => { button.disabled = false; });
+          limitSelect.disabled = false;
+          characterOnly.disabled = false;
+          populatePeriods(true);
+
+          const uniquePaths = new Set(Object.keys(viewsData).map(normalizePath).filter(path => path && !EXCLUDED_PATHS.has(path)));
+          let matchedNames = 0;
+          uniquePaths.forEach(path => { if (titleForPath(path)) matchedNames++; });
+          const unmatched = uniquePaths.size - matchedNames;
+          console.info("ページデータの読み込み完了", { excludedPages: parsed.skippedPages, matchedNames, totalPages: uniquePaths.size, unmatchedNames: unmatched });
+        } catch (error) {
+          console.error("ランキングデータを読み込めませんでした。", error);
+        }
+      }
+
+      modeButtons.forEach(button => {
+        button.addEventListener("click", () => {
+          if (button.disabled) return;
+          mode = button.dataset.mode;
+          modeButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+          populatePeriods(true);
+        });
+      });
+      periodSelect.addEventListener("change", render);
+      limitSelect.addEventListener("change", () => {
+        rankLimit = Number(limitSelect.value) || 100;
+        render();
+      });
+      characterOnly.addEventListener("change", render);
+      loadData();
+    })();
+  </script>
+</body>
+</html>
